@@ -55,7 +55,7 @@ window.RK = window.RK || {};
       availability: "Terbuka untuk kolaborasi",
       email: "azka@ruangkarya.id",
       links: {
-        website: "https://ruangkarya.id",
+        website: "https://nosera.web.id",
         linkedin: "https://linkedin.com"
       },
       projects: [
@@ -65,7 +65,7 @@ window.RK = window.RK || {};
           stack: "Figma · Design Tokens",
           summary: "Merancang komponen antarmuka aksesibel untuk 40+ koperasi lokal.",
           image: "assets/samples/karya-sistem-desain.svg",
-          url: "https://ruangkarya.id"
+          url: "https://nosera.web.id"
         },
         {
           title: "Alur Onboarding Edukasi Finansial",
@@ -96,7 +96,7 @@ window.RK = window.RK || {};
       email: "irfan@ruangkarya.id",
       links: {
         github: "https://github.com",
-        website: "https://ruangkarya.id"
+        website: "https://nosera.web.id"
       },
       projects: [
         {
@@ -144,7 +144,7 @@ window.RK = window.RK || {};
           stack: "Brand Guidelines · Packaging",
           summary: "Menyusun narasi merek dan panduan komunikasi kemasan untuk ekspor.",
           image: "assets/samples/karya-kopi-nusantara.svg",
-          url: "https://ruangkarya.id"
+          url: "https://nosera.web.id"
         }
       ],
       bio: "Saya membantu brand menemukan suaranya dan bercerita dengan jujur. Kolaborasi terbaik bagi saya selalu dimulai dari rasa ingin tahu dan secangkir kopi."
@@ -166,7 +166,7 @@ window.RK = window.RK || {};
       availability: "Tersedia untuk proyek",
       email: "rizki@ruangkarya.id",
       links: {
-        website: "https://ruangkarya.id"
+        website: "https://nosera.web.id"
       },
       projects: [
         {
@@ -228,7 +228,7 @@ window.RK = window.RK || {};
       availability: "Terbuka untuk kolaborasi",
       email: "dimas@ruangkarya.id",
       links: {
-        website: "https://ruangkarya.id"
+        website: "https://nosera.web.id"
       },
       projects: [
         {
@@ -290,7 +290,7 @@ window.RK = window.RK || {};
       availability: "Terbuka untuk kolaborasi",
       email: "bagas@ruangkarya.id",
       links: {
-        website: "https://ruangkarya.id"
+        website: "https://nosera.web.id"
       },
       projects: [
         {
@@ -321,7 +321,7 @@ window.RK = window.RK || {};
       availability: "Sedang fokus proyek",
       email: "maya@ruangkarya.id",
       links: {
-        website: "https://ruangkarya.id"
+        website: "https://nosera.web.id"
       },
       projects: [
         {
@@ -414,7 +414,7 @@ window.RK = window.RK || {};
       availability: "Tersedia untuk proyek",
       email: "putri@ruangkarya.id",
       links: {
-        website: "https://ruangkarya.id"
+        website: "https://nosera.web.id"
       },
       projects: [
         {

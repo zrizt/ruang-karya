@@ -47,25 +47,3 @@ RuangKarya/
 | Admin | `admin@ruangkarya.id` | `admin12345` |
 
 > **Catatan:** Semua akun baru, foto/screenshot unggahan, dan pengaturan disimpan di `localStorage` browser (dapat dicadangkan lewat Ekspor/Impor JSON di `settings.html`).
-
-## Menjalankan Secara Lokal
-
-```bash
-python -m http.server 8000
-```
-
-Lalu buka `http://localhost:8000`.
-
-## Deployment Gratis via GitHub
-
-### Vercel (Free Hobby Plan)
-1. Push repository ini ke GitHub.
-2. Di [Vercel](https://vercel.com), pilih **Add New Project** → import repository.
-3. **Framework Preset:** `Other` | **Build Command:** *(kosongkan)* | **Output Directory:** `.`.
-4. Klik **Deploy**.
-
-### Cloudflare Pages (Free Plan)
-1. Push repository ini ke GitHub.
-2. Di **Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git**, pilih repository.
-3. **Framework preset:** `None` | **Build command:** *(kosongkan)* | **Build output directory:** `/`.
-4. Klik **Save and Deploy**.
