@@ -430,11 +430,80 @@ window.RK = window.RK || {};
     }
   ];
 
+  INITIAL_PROFILES.forEach((profile) => {
+    if (!profile.username) profile.username = profile.id;
+  });
+
+  function yearToDate(label, fallbackYear = 2025) {
+    const match = String(label || "").match(/(\d{4})/);
+    const year = match ? Number(match[1]) : fallbackYear;
+    return `${year}-01-01T00:00:00.000Z`;
+  }
+
+  const INITIAL_PORTFOLIOS = INITIAL_PROFILES.flatMap((profile) =>
+    (profile.projects || []).map((project, index) => ({
+      id: `${profile.id}-w${index + 1}`,
+      ownerId: profile.id,
+      title: project.title,
+      description: project.summary,
+      category: profile.category,
+      thumbnail: project.image || "",
+      technologies: String(project.stack || "")
+        .split(/[·|,]/)
+        .map((item) => item.trim())
+        .filter(Boolean),
+      demoUrl: project.url || "",
+      repositoryUrl: "",
+      publishedAt: yearToDate(project.year),
+      createdAt: yearToDate(project.year),
+      updatedAt: yearToDate(project.year)
+    }))
+  );
+
+  const INITIAL_FOLLOWS = [
+    { followerId: "azka", followingId: "rafli" },
+    { followerId: "azka", followingId: "putri" },
+    { followerId: "azka", followingId: "nabila" },
+    { followerId: "irfan", followingId: "azka" },
+    { followerId: "irfan", followingId: "nabila" },
+    { followerId: "irfan", followingId: "kevin" },
+    { followerId: "rafli", followingId: "azka" },
+    { followerId: "rafli", followingId: "maya" },
+    { followerId: "rizki", followingId: "azka" },
+    { followerId: "rizki", followingId: "putri" },
+    { followerId: "rizki", followingId: "rafli" },
+    { followerId: "nabila", followingId: "azka" },
+    { followerId: "nabila", followingId: "irfan" },
+    { followerId: "nabila", followingId: "salma" },
+    { followerId: "dimas", followingId: "irfan" },
+    { followerId: "dimas", followingId: "arya" },
+    { followerId: "salma", followingId: "nabila" },
+    { followerId: "salma", followingId: "maya" },
+    { followerId: "salma", followingId: "dimas" },
+    { followerId: "bagas", followingId: "nabila" },
+    { followerId: "bagas", followingId: "maya" },
+    { followerId: "maya", followingId: "rafli" },
+    { followerId: "maya", followingId: "salma" },
+    { followerId: "maya", followingId: "bagas" },
+    { followerId: "arya", followingId: "azka" },
+    { followerId: "arya", followingId: "irfan" },
+    { followerId: "kevin", followingId: "irfan" },
+    { followerId: "kevin", followingId: "arya" },
+    { followerId: "kevin", followingId: "dimas" },
+    { followerId: "putri", followingId: "azka" },
+    { followerId: "putri", followingId: "rizki" },
+    { followerId: "putri", followingId: "rafli" },
+    { followerId: "putri", followingId: "maya" }
+  ];
+
   Object.assign(window.RK, {
     CATEGORIES,
     AVAILABILITY_OPTIONS,
     COVER_PRESETS,
     AVATAR_PRESETS,
-    INITIAL_PROFILES
+    INITIAL_PROFILES,
+    INITIAL_PORTFOLIOS,
+    INITIAL_FOLLOWS,
+    yearToDate
   });
 })();

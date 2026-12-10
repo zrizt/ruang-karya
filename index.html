@@ -23,6 +23,7 @@
   <script defer src="js/core/storage.js"></script>
   <script defer src="js/data/profiles.js"></script>
   <script defer src="js/core/session.js"></script>
+  <script defer src="js/core/social.js"></script>
   <script defer src="js/pages/directory.js"></script>
 </head>
 
@@ -57,8 +58,8 @@
         <div class="art-orbit orbit-one"></div>
         <div class="art-orbit orbit-two"></div>
         <div class="art-note note-top">IDE YANG BAIK<br>LAYAK DITEMUKAN</div>
-        <div class="art-photo photo-main" aria-hidden="true">🐱</div>
-        <div class="art-photo photo-small" aria-hidden="true">🍊</div>
+        <div class="art-photo photo-main" aria-hidden="true"><img src="assets/sample1.png" alt="" loading="lazy"></div>
+        <div class="art-photo photo-small" aria-hidden="true"><img src="assets/sample2.png" alt="" loading="lazy"></div>
         <div class="art-stamp">RuKa<br><span>✳</span></div>
         <div class="art-note note-bottom">KREATIF • TERHUBUNG • BERTUMBUH</div>
       </div>
@@ -100,13 +101,19 @@
               <option value="Semua">Semua Lokasi</option>
             </select>
             <select class="filter-select" id="sort-select" aria-label="Urutkan profil">
-              <option value="featured">Pilihan Utama</option>
-              <option value="name">Nama A–Z</option>
-              <option value="projects">Karya Terbanyak</option>
-              <option value="newest">Terbaru</option>
+            <option value="featured">Pilihan Utama</option>
+            <option value="newest">Terbaru</option>
+            <option value="oldest">Terlama</option>
+            <option value="name">Nama A–Z</option>
+            <option value="relevance">Paling Relevan</option>
             </select>
           </div>
         </div>
+      </div>
+
+      <div class="directory-links">
+        <a class="text-button" href="categories.html">Jelajahi kategori ↗</a>
+        <a class="text-button" href="saved.html">Portofolio tersimpan ↗</a>
       </div>
 
       <div class="active-filters" id="active-filters" hidden></div>
@@ -177,11 +184,11 @@
     <div class="submit-dialog-body">
       <p class="eyebrow" id="submit-dialog-eyebrow">BAGIKAN KARYA</p>
       <h2 id="submit-dialog-title">Tambahkan profil ke direktori.</h2>
-      <p class="submit-dialog-intro">Atur foto, sampul, dan karya pilihanmu. Seluruh data disimpan ringan di browser ini.</p>
+      <p class="submit-dialog-intro">Atur foto, cover, dan karya pilihanmu. Seluruh data disimpan ringan di browser ini.</p>
       <div class="submit-layout">
         <form class="submit-form" id="submit-form">
           <div class="form-section">
-            <p class="form-section-title">1. IDENTITAS, FOTO PROFIL &amp; SAMPUL</p>
+            <p class="form-section-title">1. IDENTITAS, FOTO PROFIL &amp; COVER</p>
             <div class="submit-row">
               <label>Nama lengkap
                 <input name="name" type="text" maxlength="60" placeholder="cth. Rina Wijaya" required>
@@ -190,6 +197,9 @@
                 <input name="location" type="text" maxlength="50" placeholder="cth. Bandung, Indonesia" required>
               </label>
             </div>
+            <label>Username
+              <input name="username" type="text" maxlength="20" pattern="[A-Za-z0-9._]{3,20}" autocomplete="username" placeholder="cth. rina.design" required>
+            </label>
             <div class="swatch-group">
               <span class="swatch-label">Foto profil (unggah gambar, URL, atau pilih emoji)</span>
               <div class="upload-inline">
@@ -203,16 +213,16 @@
               <div class="swatch-row" id="avatar-swatches" role="radiogroup" aria-label="Pilih avatar emoji"></div>
             </div>
             <div class="swatch-group">
-              <span class="swatch-label">Sampul profil (pilih warna atau gambar sampul)</span>
+              <span class="swatch-label">Cover profil (pilih warna atau gambar cover)</span>
               <div class="upload-inline">
                 <label class="button button-outline button-small file-upload-label">
-                  Unggah Sampul
+                  Unggah Cover
                   <input id="cover-file-input" type="file" accept="image/*">
                 </label>
-                <button class="button button-outline button-small" id="cover-reset-btn" type="button" hidden>Hapus Gambar Sampul</button>
+                <button class="button button-outline button-small" id="cover-reset-btn" type="button" hidden>Hapus Gambar Cover</button>
               </div>
-              <input name="coverUrl" type="url" maxlength="300" placeholder="Atau tempel URL gambar sampul (https://...)">
-              <div class="swatch-row" id="cover-swatches" role="radiogroup" aria-label="Pilih warna sampul"></div>
+              <input name="coverUrl" type="url" maxlength="300" placeholder="Atau tempel URL gambar cover (https://...)">
+              <div class="swatch-row" id="cover-swatches" role="radiogroup" aria-label="Pilih warna cover"></div>
             </div>
           </div>
 
@@ -250,7 +260,7 @@
             </div>
           </div>
 
-          <div class="project-builder">
+          <div class="project-builder" id="project-builder-section">
             <div class="project-builder-head">
               <span class="form-section-title">3. KARYA PILIHAN &amp; SCREENSHOT (MAKS. 3)</span>
               <button class="button button-outline button-small" id="add-project-btn" type="button">+ Tambah Karya</button>
@@ -266,6 +276,53 @@
           <div id="submit-live-preview"></div>
         </aside>
       </div>
+    </div>
+  </dialog>
+
+  <dialog class="profile-dialog submit-dialog" id="portfolio-dialog" aria-labelledby="portfolio-dialog-title">
+    <button class="dialog-close" id="portfolio-close" aria-label="Tutup form">×</button>
+    <div class="submit-dialog-body">
+      <p class="eyebrow" id="portfolio-dialog-eyebrow">PORTOFOLIO</p>
+      <h2 id="portfolio-dialog-title">Tambah portofolio.</h2>
+      <p class="submit-dialog-intro">Publikasikan satu karya ke profil Anda. Data disimpan ringan di browser ini.</p>
+      <form class="submit-form" id="portfolio-form">
+        <label>Judul karya
+          <input name="title" type="text" maxlength="80" placeholder="cth. SIAK-ILMI" required>
+        </label>
+        <label>Deskripsi
+          <textarea name="description" maxlength="500" placeholder="Jelaskan karya, peran, dan dampaknya..." required></textarea>
+        </label>
+        <div class="submit-row">
+          <label>Kategori
+            <select name="category" id="portfolio-category" required></select>
+          </label>
+          <label>Tanggal publikasi
+            <input name="publishedAt" type="date">
+          </label>
+        </div>
+        <label>Teknologi / tools (pisahkan koma)
+          <input name="technologies" type="text" maxlength="100" placeholder="cth. Figma, HTML, CSS">
+        </label>
+        <div class="swatch-group">
+          <span class="swatch-label">Thumbnail karya</span>
+          <div class="upload-inline">
+            <label class="button button-outline button-small file-upload-label">
+              Unggah Gambar
+              <input id="portfolio-file-input" type="file" accept="image/*">
+            </label>
+          </div>
+          <input name="thumbnailUrl" type="text" maxlength="200000" placeholder="Atau URL gambar (https://... atau assets/...)">
+        </div>
+        <div class="submit-row">
+          <label>Demo URL (opsional)
+            <input name="demoUrl" type="url" maxlength="200" placeholder="https://...">
+          </label>
+          <label>Repository URL (opsional)
+            <input name="repositoryUrl" type="url" maxlength="200" placeholder="https://github.com/...">
+          </label>
+        </div>
+        <button class="button button-dark" id="portfolio-submit-btn" type="submit">Simpan Portofolio</button>
+      </form>
     </div>
   </dialog>
 

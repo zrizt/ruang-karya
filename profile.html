@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5f0">
+  <meta name="description" content="Halaman profil kreator RuangKarya beserta koleksi karyanya.">
+  <meta property="og:title" content="Profil Kreator — RuangKarya">
+  <meta property="og:description" content="Kenali orang di balik karya: profil, keahlian, dan koleksi portofolio.">
+  <meta property="og:type" content="profile">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <title>Profil Kreator — RuangKarya</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <script defer src="js/core/storage.js"></script>
+  <script defer src="js/data/profiles.js"></script>
+  <script defer src="js/core/session.js"></script>
+  <script defer src="js/core/social.js"></script>
+  <script defer src="js/pages/profile.js"></script>
+</head>
+
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="RuangKarya beranda">
+      <span class="brand-mark">r.</span>
+      <span>ruang<span class="brand-light">karya</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Navigasi utama">
+      <a class="nav-link" href="index.html#temukan">Temukan</a>
+      <a class="nav-link" href="index.html#tentang">Tentang</a>
+      <a class="nav-link" href="settings.html">Pengaturan</a>
+    </nav>
+    <div class="topbar-right" id="profile-topbar-right">
+      <a class="login-link" href="auth.html?mode=signin">Sign In</a>
+      <a class="button button-dark button-small" href="auth.html?mode=signup">Sign Up <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="profile-page" id="profile-root" aria-live="polite"></main>
+
+  <footer class="site-footer">
+    <a class="brand footer-brand" href="index.html"><span class="brand-mark">r.</span><span>ruang<span
+          class="brand-light">karya</span></span></a>
+    <p>Tempat ide dan manusia bertumbuh bersama.</p>
+    <span>© 2026 RUANGKARYA By Kel10</span>
+  </footer>
+
+  <dialog class="lightbox-dialog" id="lightbox-dialog" aria-label="Pratinjau screenshot karya">
+    <button class="dialog-close" id="lightbox-close" aria-label="Tutup pratinjau">×</button>
+    <figure class="lightbox-figure">
+      <img id="lightbox-img" src="" alt="">
+      <figcaption id="lightbox-caption"></figcaption>
+    </figure>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+
+</html>

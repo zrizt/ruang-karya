@@ -21,6 +21,7 @@
   <script defer src="js/core/storage.js"></script>
   <script defer src="js/data/profiles.js"></script>
   <script defer src="js/core/session.js"></script>
+  <script defer src="js/core/social.js"></script>
   <script defer src="js/pages/settings.js"></script>
 </head>
 
@@ -86,12 +87,20 @@
       <section class="settings-card" aria-labelledby="portfolio-heading">
         <div class="settings-card-head">
           <div>
-            <h2 id="portfolio-heading">Portofolio Saya</h2>
+            <h2 id="portfolio-heading">Profil &amp; Portofolio Saya</h2>
           </div>
           <a class="button button-outline button-small" id="create-portfolio-link" href="index.html?create=1">+ Buat Profil Baru</a>
         </div>
-        <p class="settings-card-desc" id="portfolio-desc">Edit detail portofolio, salin tautan langsung untuk dibagikan, atau hapus profil Anda.</p>
+        <p class="settings-card-desc" id="portfolio-desc">Satu akun memiliki satu identitas. Kelola portofolio, salin tautan, atau perbarui profil Anda.</p>
+        <div class="settings-identity" id="settings-identity"></div>
+        <div class="settings-stats" id="settings-stats" hidden>
+          <div class="settings-stat"><strong id="stat-profiles">0</strong><span>Identitas</span></div>
+          <div class="settings-stat"><strong id="stat-portfolios">0</strong><span>Portofolio</span></div>
+          <div class="settings-stat"><strong id="stat-followers">0</strong><span>Pengikut</span></div>
+          <div class="settings-stat"><strong id="stat-following">0</strong><span>Mengikuti</span></div>
+        </div>
         <div class="portfolio-list" id="portfolio-list"></div>
+        <div id="admin-profile-list" hidden></div>
       </section>
 
       <section class="settings-card" aria-labelledby="backup-heading">
@@ -100,7 +109,7 @@
             <h2 id="backup-heading">Cadangan &amp; Penyimpanan Lokal</h2>
           </div>
         </div>
-        <p class="settings-card-desc">Ekspor profil buatan Anda dan daftar tersimpan ke file <code>.json</code> untuk dicadangkan atau dipindahkan ke browser lain.</p>
+        <p class="settings-card-desc">Ekspor profil, portofolio, relasi mengikuti, dan daftar tersimpan ke file <code>.json</code> untuk dicadangkan atau dipindahkan ke browser lain.</p>
         <div class="settings-actions-row">
           <button class="button button-dark button-small" id="export-data-btn" type="button">Ekspor Data (.json)</button>
           <label class="button button-outline button-small file-upload-label">

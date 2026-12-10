@@ -9,8 +9,16 @@ window.RK = window.RK || {};
     saved: "ruangkarya-saved-profiles",
     custom: "ruangkarya-custom-profiles",
     overrides: "ruangkarya-profile-overrides",
-    deleted: "ruangkarya-deleted-profiles"
+    deleted: "ruangkarya-deleted-profiles",
+    follows: "ruangkarya-follows",
+    portfolios: "ruangkarya-portfolios",
+    portfolioOverrides: "ruangkarya-portfolio-overrides",
+    deletedPortfolios: "ruangkarya-deleted-portfolios",
+    bookmarks: "ruangkarya-bookmarks",
+    dataVersion: "ruangkarya-data-version"
   };
+
+  const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
   function loadJson(key, fallback) {
     try {
@@ -97,6 +105,9 @@ window.RK = window.RK || {};
   async function compressImageFile(file, maxDimension = 640, quality = 0.82) {
     if (!file || !file.type.startsWith("image/")) {
       throw new Error("File harus berupa gambar.");
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      throw new Error("Ukuran gambar terlalu besar (maks. 10 MB).");
     }
     const dataUrl = await new Promise((resolve, reject) => {
       const reader = new FileReader();

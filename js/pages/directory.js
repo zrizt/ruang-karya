@@ -18,8 +18,30 @@
     showToast,
     getSession,
     getAllProfiles,
+    getProfileByOwnerEmail,
+    isUsernameTaken,
+    isValidUsername,
+    normalizeUsername,
     canEditProfile,
-    renderTopbar
+    getAllPortfolios,
+    getPortfolioById,
+    getPortfoliosByOwner,
+    createPortfolio,
+    updatePortfolio,
+    deletePortfolioRecord,
+    canEditPortfolio,
+    isBookmarked,
+    toggleBookmark,
+    getBookmarks,
+    getBookmarkedPortfolios,
+    pruneBookmarks,
+    renderTopbar,
+    initializeFollows,
+    pruneFollows,
+    claimAccountFollows,
+    countFollowers,
+    renderSocialSection,
+    bindSocialSection
   } = window.RK;
 
   const grid = document.querySelector("#profile-grid");
@@ -43,6 +65,7 @@
   const submitDialog = document.querySelector("#submit-dialog");
   const submitForm = document.querySelector("#submit-form");
   const projectBuilder = document.querySelector("#project-builder");
+  const projectBuilderSection = document.querySelector("#project-builder-section");
   const addProjectBtn = document.querySelector("#add-project-btn");
   const livePreview = document.querySelector("#submit-live-preview");
   const avatarFileInput = document.querySelector("#avatar-file-input");
@@ -51,6 +74,9 @@
   const coverResetBtn = document.querySelector("#cover-reset-btn");
   const adminBar = document.querySelector("#admin-bar");
   const adminSummary = document.querySelector("#admin-summary");
+  const portfolioDialog = document.querySelector("#portfolio-dialog");
+  const portfolioForm = document.querySelector("#portfolio-form");
+  const portfolioFileInput = document.querySelector("#portfolio-file-input");
 
   let activeCategory = "Semua";
   let activeAvailability = "Semua";
@@ -61,16 +87,33 @@
   let uploadedAvatarData = "";
   let uploadedCoverData = "";
   let editingProfileId = null;
-
-  const savedProfiles = new Set(loadJson(STORAGE_KEYS.saved, []));
+  let editingPortfolioId = null;
 
   function extractCity(location) {
     return String(location || "").split(",")[0].trim();
   }
 
+  function formatDate(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleDateString("id-ID", { year: "numeric", month: "short" });
+  }
+
+  function buildPortfolioMap() {
+    const map = new Map();
+    getAllPortfolios().forEach((portfolio) => {
+      if (!map.has(portfolio.ownerId)) map.set(portfolio.ownerId, []);
+      map.get(portfolio.ownerId).push(portfolio);
+    });
+    map.forEach((list) => {
+      list.sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
+    });
+    return map;
+  }
+
   function populateDynamicFilterOptions(allProfiles) {
     const previousLocation = activeLocation;
-    const cities = [...new Set(allProfiles.map((p) => extractCity(p.location)).filter(Boolean))]
+    const cities = [...new Set(allProfiles.map((profile) => extractCity(profile.location)).filter(Boolean))]
       .sort((a, b) => a.localeCompare(b, "id"));
 
     locationSelect.innerHTML = `<option value="Semua">Semua Lokasi</option>` +
@@ -130,26 +173,68 @@
     setCategoryFilter("Semua");
   }
 
-  function getVisibleProfiles(allProfiles) {
+  function relevanceScore(profile, works, query) {
+    if (!query) return 0;
+    const tokens = query.split(/\s+/).filter(Boolean);
+    const name = String(profile.name || "").toLocaleLowerCase("id");
+    const username = String(profile.username || "").toLocaleLowerCase("id");
+    let score = 0;
+    tokens.forEach((token) => {
+      const workText = works
+        .map((work) => `${work.title} ${work.description} ${work.category} ${(work.technologies || []).join(" ")}`)
+        .join(" ")
+        .toLocaleLowerCase("id");
+      const haystack = `${name} ${username} ${profile.role || ""} ${profile.category || ""} ${(profile.tags || []).join(" ")} ${workText}`.toLocaleLowerCase("id");
+      if (!haystack.includes(token)) return;
+      score += 1;
+      if (name.includes(token)) score += 3;
+      if (username.includes(token)) score += 3;
+      works.forEach((work) => {
+        if (String(work.title || "").toLocaleLowerCase("id").includes(token)) score += 2;
+        if (String(work.category || "").toLocaleLowerCase("id").includes(token)) score += 1;
+        if ((work.technologies || []).some((tech) => String(tech).toLocaleLowerCase("id").includes(token))) score += 1;
+      });
+    });
+    return score;
+  }
+
+  function latestWorkDate(works) {
+    return works.reduce((max, work) => {
+      const value = String(work.publishedAt || "");
+      return value > max ? value : max;
+    }, "");
+  }
+
+  function earliestWorkDate(works) {
+    return works.reduce((min, work) => {
+      const value = String(work.publishedAt || "");
+      if (!value) return min;
+      return !min || value < min ? value : min;
+    }, "");
+  }
+
+  function getVisibleProfiles(allProfiles, portfolioMap, session) {
     const query = searchInput.value.trim().toLocaleLowerCase("id");
+    const bookmarkIds = new Set(session && session.email ? getBookmarks(session.email) : []);
+
     const filtered = allProfiles.filter((profile) => {
-      const projectText = (profile.projects || [])
-        .map((p) => `${p.title} ${p.summary} ${p.stack || ""}`)
-        .join(" ");
+      const works = portfolioMap.get(profile.id) || [];
       const searchable = [
         profile.name,
+        profile.username || "",
         profile.location,
         profile.role,
         profile.category,
         profile.availability || "",
-        ...profile.tags,
-        projectText
+        ...(Array.isArray(profile.tags) ? profile.tags : []),
+        ...works.map((work) => `${work.title} ${work.description} ${work.category} ${(work.technologies || []).join(" ")}`)
       ].join(" ").toLocaleLowerCase("id");
 
       const matchesQuery = !query || searchable.includes(query);
       const matchesCategory = activeCategory === "Semua"
-        || (activeCategory === "Tersimpan" && savedProfiles.has(profile.id))
-        || profile.category === activeCategory;
+        || (activeCategory === "Tersimpan" && works.some((work) => bookmarkIds.has(work.id)))
+        || profile.category === activeCategory
+        || works.some((work) => work.category === activeCategory);
       const matchesAvailability = activeAvailability === "Semua" || profile.availability === activeAvailability;
       const matchesLocation = activeLocation === "Semua" || extractCity(profile.location) === activeLocation;
 
@@ -157,15 +242,28 @@
     });
 
     return filtered.sort((first, second) => {
+      const firstWorks = portfolioMap.get(first.id) || [];
+      const secondWorks = portfolioMap.get(second.id) || [];
+
       if (activeSort === "name") return first.name.localeCompare(second.name, "id");
-      if (activeSort === "projects") {
-        const diff = (second.projects || []).length - (first.projects || []).length;
+
+      if (activeSort === "newest") {
+        const diff = latestWorkDate(secondWorks).localeCompare(latestWorkDate(firstWorks));
         return diff !== 0 ? diff : first.name.localeCompare(second.name, "id");
       }
-      if (activeSort === "newest") {
-        const customDiff = Number(second.isCustom) - Number(first.isCustom);
-        return customDiff !== 0 ? customDiff : second.id.localeCompare(first.id);
+
+      if (activeSort === "oldest") {
+        const diff = earliestWorkDate(firstWorks).localeCompare(earliestWorkDate(secondWorks));
+        return diff !== 0 ? diff : first.name.localeCompare(second.name, "id");
       }
+
+      if (activeSort === "relevance") {
+        const diff = relevanceScore(second, secondWorks, query) - relevanceScore(first, firstWorks, query);
+        if (diff !== 0) return diff;
+        return latestWorkDate(secondWorks).localeCompare(latestWorkDate(firstWorks))
+          || first.name.localeCompare(second.name, "id");
+      }
+
       const featuredDiff = Number(second.featured) - Number(first.featured);
       return featuredDiff !== 0 ? featuredDiff : first.name.localeCompare(second.name, "id");
     });
@@ -193,17 +291,18 @@
     `;
   }
 
-  function renderProfileCardHtml(profile, index, isAdmin, isPreview = false) {
-    const isSaved = !isPreview && savedProfiles.has(profile.id);
+  function renderProfileCardHtml(profile, index, isAdmin, isPreview = false, portfolioMap = new Map()) {
     const verifiedBadge = profile.verified ? `<span class="verified" title="Profil terverifikasi">✓</span>` : "";
     const featuredPill = profile.featured ? `<span class="cover-featured">PILIHAN</span>` : "";
     const hasCoverImg = Boolean(safeImageUrl(profile.coverUrl));
-    const projectCount = (profile.projects || []).length;
-    const footerMeta = projectCount > 0 ? `${projectCount} karya · ${profile.connections || "Baru"}` : (profile.connections || "Baru");
+    const projectCount = isPreview
+      ? (profile.projects || []).length
+      : (portfolioMap.get(profile.id) || []).length;
+    const followerCount = isPreview ? 0 : countFollowers(profile.id);
+    const footerMeta = isPreview
+      ? (projectCount > 0 ? `${projectCount} karya` : "Pratinjau profil")
+      : (projectCount > 0 ? `${projectCount} karya · ${followerCount} pengikut` : `${followerCount} pengikut`);
 
-    const bookmarkBtn = isPreview ? "" : `
-      <button class="bookmark-button${isSaved ? " saved" : ""}" data-save="${escapeHtml(profile.id)}" aria-label="${isSaved ? "Hapus " : "Simpan "}${escapeHtml(profile.name)}" aria-pressed="${isSaved}" type="button">${isSaved ? "♥" : "♡"}</button>
-    `;
     const shareBtn = isPreview
       ? `<span class="share-profile">Bagikan ↗</span>`
       : `<button class="share-profile" data-share="${escapeHtml(profile.id)}" type="button" aria-label="Bagikan profil ${escapeHtml(profile.name)}">Bagikan <span aria-hidden="true">↗</span></button>`;
@@ -217,11 +316,10 @@
       </div>` : "";
 
     return `
-      <article class="profile-card" ${isPreview ? "" : `data-card-id="${escapeHtml(profile.id)}" tabindex="0" aria-label="Lihat profil ${escapeHtml(profile.name)}"`} style="${coverStyle(profile)};animation-delay:${Math.min(index, 11) * 45}ms">
-        <div class="card-cover${hasCoverImg ? " has-cover-image" : ""}">
+      <article class="profile-card" ${isPreview ? "" : `data-card-id="${escapeHtml(profile.id)}" tabindex="0" aria-label="Lihat profil ${escapeHtml(profile.name)}"`} style="animation-delay:${Math.min(index, 11) * 45}ms">
+        <div class="card-cover${hasCoverImg ? " has-cover-image" : ""}" style="${coverStyle(profile)}">
           <span class="cover-number">${String(index + 1).padStart(2, "0")}</span>
           ${featuredPill}
-          ${bookmarkBtn}
         </div>
         <div class="card-body">
           <img class="avatar" src="${avatarImage(profile)}" alt="Foto profil ${escapeHtml(profile.name)}" loading="lazy">
@@ -244,20 +342,24 @@
     const session = getSession();
     const isAdmin = Boolean(session?.isAdmin);
     const allProfiles = getAllProfiles();
+    const portfolioMap = buildPortfolioMap();
     populateDynamicFilterOptions(allProfiles);
-    const visibleProfiles = getVisibleProfiles(allProfiles);
+    const visibleProfiles = getVisibleProfiles(allProfiles, portfolioMap, session);
 
     searchClearBtn.hidden = searchInput.value.trim().length === 0;
     renderActiveFiltersBar();
 
-    grid.innerHTML = visibleProfiles.map((profile, index) => renderProfileCardHtml(profile, index, isAdmin, false)).join("");
+    grid.innerHTML = visibleProfiles.map((profile, index) =>
+      renderProfileCardHtml(profile, index, isAdmin, false, portfolioMap)
+    ).join("");
 
     const visibleCount = visibleProfiles.length;
     const totalCount = allProfiles.length;
+    const bookmarkCount = session && session.email ? getBookmarkedPortfolios(session).length : 0;
     document.querySelector("#result-count").textContent = `${visibleCount} ditemukan`;
     document.querySelector("#member-count").textContent = String(totalCount).padStart(2, "0");
     document.querySelector("#hero-total").textContent = `01 / ${String(totalCount).padStart(2, "0")}`;
-    document.querySelector("#saved-filter").textContent = `Tersimpan (${savedProfiles.size})`;
+    document.querySelector("#saved-filter").textContent = `Tersimpan (${bookmarkCount})`;
     document.querySelector(".directory-footer span:first-child").innerHTML =
       `MENAMPILKAN <strong id="footer-count">${String(visibleCount).padStart(2, "0")}</strong> DARI ${totalCount} PROFIL`;
 
@@ -265,9 +367,14 @@
     grid.hidden = visibleCount === 0;
 
     if (visibleCount === 0) {
-      if (activeCategory === "Tersimpan" && savedProfiles.size === 0) {
-        emptyTitle.textContent = "Belum ada profil tersimpan.";
-        emptyCopy.textContent = "Klik ikon hati (♡) pada kartu kreator untuk menyimpannya ke daftar ini.";
+      if (activeCategory === "Tersimpan") {
+        if (!session) {
+          emptyTitle.textContent = "Masuk untuk melihat tersimpan.";
+          emptyCopy.textContent = "Masuk ke akun Anda untuk melihat portofolio yang telah disimpan.";
+        } else {
+          emptyTitle.textContent = "Belum ada portofolio tersimpan.";
+          emptyCopy.textContent = "Klik ikon hati (♡) pada karya kreator untuk menyimpannya ke daftar tersimpan.";
+        }
       } else {
         emptyTitle.textContent = "Belum ada yang cocok.";
         emptyCopy.textContent = searchInput.value.trim()
@@ -279,7 +386,8 @@
     if (isAdmin) {
       const verifiedCount = allProfiles.filter((item) => item.verified).length;
       const featuredCount = allProfiles.filter((item) => item.featured).length;
-      adminSummary.textContent = `${totalCount} profil aktif · ${verifiedCount} terverifikasi · ${featuredCount} pilihan.`;
+      const portfolioCount = getAllPortfolios().length;
+      adminSummary.textContent = `${totalCount} profil · ${portfolioCount} portofolio · ${verifiedCount} terverifikasi · ${featuredCount} pilihan.`;
     }
   }
 
@@ -310,19 +418,22 @@
     await copyText(shareUrl, `Tautan profil ${profile.name} disalin ke clipboard.`);
   }
 
-  function toggleBookmark(profileId) {
-    const profile = getAllProfiles().find((item) => item.id === profileId);
-    if (!profile) return false;
-    if (savedProfiles.has(profile.id)) {
-      savedProfiles.delete(profile.id);
-      showToast(`${profile.name} dihapus dari profil tersimpan.`);
-    } else {
-      savedProfiles.add(profile.id);
-      showToast(`${profile.name} disimpan untuk nanti.`);
+  function toggleWorkBookmark(portfolioId) {
+    const session = getSession();
+    if (!session) {
+      window.location.href = "auth.html?mode=signin";
+      return null;
     }
-    saveJson(STORAGE_KEYS.saved, [...savedProfiles]);
-    renderProfiles();
-    return savedProfiles.has(profile.id);
+    const result = toggleBookmark(portfolioId, session);
+    if (!result.ok) {
+      showToast(result.requiresAuth ? "Masuk untuk menyimpan portofolio." : "Tidak dapat memperbarui daftar tersimpan.");
+      return null;
+    }
+    const work = getPortfolioById(portfolioId);
+    showToast(result.bookmarked
+      ? `${work ? work.title : "Portofolio"} disimpan.`
+      : `${work ? work.title : "Portofolio"} dihapus dari tersimpan.`);
+    return result.bookmarked;
   }
 
   function handleAdminAction(action, profileId) {
@@ -348,6 +459,10 @@
     }
 
     if (action === "delete") {
+      if (!window.confirm(`Hapus ${profile.name} dari direktori? Portofolio dan relasinya juga akan dihapus.`)) {
+        return;
+      }
+      const ownedPortfolioIds = getPortfoliosByOwner(profileId).map((work) => work.id);
       if (profile.isCustom) {
         const custom = loadJson(STORAGE_KEYS.custom, []).filter((item) => item.id !== profileId);
         saveJson(STORAGE_KEYS.custom, custom);
@@ -356,8 +471,9 @@
         if (!deleted.includes(profileId)) deleted.push(profileId);
         saveJson(STORAGE_KEYS.deleted, deleted);
       }
-      savedProfiles.delete(profileId);
-      saveJson(STORAGE_KEYS.saved, [...savedProfiles]);
+      ownedPortfolioIds.forEach((id) => deletePortfolioRecord(id));
+      pruneFollows(new Set(getAllProfiles().map((item) => item.id)));
+      pruneBookmarks();
       showToast(`${profile.name} dihapus dari direktori.`);
       renderProfiles();
     }
@@ -383,45 +499,64 @@
     `;
   }
 
-  function renderProjectsSection(projects = []) {
-    if (!projects || projects.length === 0) return "";
+  function renderWorkCard(work, session) {
+    const thumbUrl = safeImageUrl(work.thumbnail);
+    const demoUrl = safeUrl(work.demoUrl);
+    const repoUrl = safeUrl(work.repositoryUrl);
+    const saved = isBookmarked(work.id, session);
+    const canEdit = canEditPortfolio(work, session);
+    const detailUrl = `portfolio.html?id=${encodeURIComponent(work.id)}`;
+    const editUrl = `index.html?editPortfolio=${encodeURIComponent(work.id)}`;
+
+    const tools = `
+      <div class="project-card-tools">
+        <span class="project-card-year">${escapeHtml(formatDate(work.publishedAt))}</span>
+        <button class="bookmark-button work-bookmark${saved ? " saved" : ""}" data-bookmark="${escapeHtml(work.id)}" aria-pressed="${saved}" aria-label="${saved ? "Hapus dari" : "Simpan ke"} tersimpan" type="button">${saved ? "♥" : "♡"}</button>
+      </div>
+    `;
+
+    const body = `
+      <div class="project-card-body">
+        <div class="project-card-head">
+          <h3 class="project-card-title">${escapeHtml(work.title)}</h3>
+          ${tools}
+        </div>
+        <p class="project-card-summary">${escapeHtml(work.description)}</p>
+        ${(work.technologies || []).length ? `<div class="project-card-tags">${work.technologies.map((tech) => `<span class="tag">${escapeHtml(tech)}</span>`).join("")}</div>` : ""}
+        <div class="project-card-actions">
+          <a class="project-card-link" href="${detailUrl}">Lihat detail <span aria-hidden="true">↗</span></a>
+          ${demoUrl ? `<a class="project-card-link" href="${escapeHtml(demoUrl)}" target="_blank" rel="noopener noreferrer">Demo ↗</a>` : ""}
+          ${repoUrl ? `<a class="project-card-link" href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener noreferrer">Repo ↗</a>` : ""}
+          ${canEdit ? `<a class="project-card-link" href="${editUrl}">Edit</a>` : ""}
+        </div>
+      </div>
+    `;
+
+    if (!thumbUrl) {
+      return `<article class="project-card" data-work-id="${escapeHtml(work.id)}">${body}</article>`;
+    }
+
     return `
-      <p class="dialog-section-title">KARYA PILIHAN</p>
+      <article class="project-card project-card-grid" data-work-id="${escapeHtml(work.id)}">
+        <button class="project-thumb-btn" type="button" data-preview-src="${escapeHtml(thumbUrl)}" data-preview-title="${escapeHtml(work.title)}" aria-label="Perbesar screenshot ${escapeHtml(work.title)}">
+          <img class="project-thumb" src="${escapeHtml(thumbUrl)}" alt="Screenshot ${escapeHtml(work.title)}" loading="lazy">
+        </button>
+        ${body}
+      </article>
+    `;
+  }
+
+  function renderPortfoliosSection(works, session) {
+    if (!works || works.length === 0) {
+      return `
+        <p class="dialog-section-title">PORTOFOLIO</p>
+        <p class="settings-empty">Belum ada portofolio yang dipublikasikan.</p>
+      `;
+    }
+    return `
+      <p class="dialog-section-title">PORTOFOLIO (${works.length})</p>
       <div class="dialog-projects">
-        ${projects.map((project) => {
-          const projectUrl = safeUrl(project.url);
-          const thumbUrl = safeImageUrl(project.image);
-          const linkMarkup = projectUrl
-            ? `<a class="project-card-link" href="${escapeHtml(projectUrl)}" target="_blank" rel="noopener noreferrer">Lihat karya ↗</a>`
-            : "";
-          const stackMarkup = project.stack
-            ? `<p class="project-card-stack">${escapeHtml(project.stack)}</p>`
-            : "";
-          const bodyMarkup = `
-            <div>
-              <div class="project-card-head">
-                <h3 class="project-card-title">${escapeHtml(project.title)}</h3>
-                ${project.year ? `<span class="project-card-year">${escapeHtml(project.year)}</span>` : ""}
-              </div>
-              <p class="project-card-summary">${escapeHtml(project.summary)}</p>
-              ${stackMarkup}
-              ${linkMarkup}
-            </div>
-          `;
-
-          if (!thumbUrl) {
-            return `<article class="project-card">${bodyMarkup}</article>`;
-          }
-
-          return `
-            <article class="project-card project-card-grid">
-              <button class="project-thumb-btn" type="button" data-preview-src="${escapeHtml(thumbUrl)}" data-preview-title="${escapeHtml(project.title)}" aria-label="Perbesar screenshot ${escapeHtml(project.title)}">
-                <img class="project-thumb" src="${escapeHtml(thumbUrl)}" alt="Screenshot ${escapeHtml(project.title)}" loading="lazy">
-              </button>
-              ${bodyMarkup}
-            </article>
-          `;
-        }).join("")}
+        ${works.map((work) => renderWorkCard(work, session)).join("")}
       </div>
     `;
   }
@@ -435,6 +570,8 @@
     }
     url.searchParams.delete("edit");
     url.searchParams.delete("create");
+    url.searchParams.delete("addPortfolio");
+    url.searchParams.delete("editPortfolio");
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   }
 
@@ -452,14 +589,20 @@
     if (!profile) return;
 
     const session = getSession();
-    const isSaved = savedProfiles.has(profile.id);
     const verifiedBadge = profile.verified ? ` <span class="verified" title="Profil terverifikasi">✓</span>` : "";
     const availabilityMarkup = profile.availability
       ? `<span class="dialog-availability">${escapeHtml(profile.availability)}</span>`
       : "";
     const contactEmail = profile.email || "halo@ruangkarya.id";
-    const editButtonMarkup = canEditProfile(profile, session)
+    const works = getPortfoliosByOwner(profile.id);
+    const canEdit = canEditProfile(profile, session);
+    const owner = session ? getProfileByOwnerEmail(session.email) : null;
+    const canAddPortfolio = Boolean(owner && owner.id === profile.id);
+    const editButtonMarkup = canEdit
       ? `<button class="button button-outline" id="dialog-edit-btn" type="button">Edit Profil</button>`
+      : "";
+    const addPortfolioMarkup = canAddPortfolio
+      ? `<a class="button button-outline" href="index.html?addPortfolio=1">+ Tambah Portofolio</a>`
       : "";
 
     dialogContent.innerHTML = `
@@ -467,19 +610,22 @@
       <div class="dialog-body">
         <img class="dialog-avatar" src="${avatarImage(profile)}" alt="Foto profil ${escapeHtml(profile.name)}">
         <h2 id="dialog-name">${escapeHtml(profile.name)}${verifiedBadge}</h2>
+        <p class="dialog-handle">@${escapeHtml(profile.username || profile.id)}</p>
         <p class="dialog-meta">${escapeHtml(profile.role)}<br>${escapeHtml(profile.location)} · ${escapeHtml(profile.category)}</p>
         ${availabilityMarkup}
+        ${renderSocialSection(profile, session)}
         <p class="dialog-bio">${escapeHtml(profile.bio)}</p>
         <p class="dialog-section-title">BIDANG &amp; KEAHLIAN</p>
         <div class="dialog-tags">${(profile.tags || []).map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}</div>
-        ${renderProjectsSection(profile.projects)}
+        ${renderPortfoliosSection(works, session)}
         ${renderLinkPills(profile.links)}
         <div class="dialog-actions">
           <a class="button button-dark" href="mailto:${encodeURIComponent(contactEmail)}?subject=Terhubung%20dengan%20${encodeURIComponent(profile.name)}">Terhubung <span aria-hidden="true">↗</span></a>
+          <a class="button button-outline" href="profile.html?profile=${encodeURIComponent(profile.id)}">Halaman Profil</a>
           <button class="button button-outline" id="dialog-copy-email" type="button">Salin Email</button>
           <button class="button button-outline" id="dialog-share-btn" type="button">Bagikan ↗</button>
           <button class="button button-outline" id="dialog-print-btn" type="button">Cetak / PDF</button>
-          <button class="button button-outline" id="dialog-save-btn" type="button">${isSaved ? "♥ Tersimpan" : "♡ Simpan"}</button>
+          ${addPortfolioMarkup}
           ${editButtonMarkup}
         </div>
       </div>
@@ -488,6 +634,18 @@
     dialogContent.querySelectorAll("[data-preview-src]").forEach((btn) => {
       btn.addEventListener("click", () => openLightbox(btn.dataset.previewSrc, btn.dataset.previewTitle));
     });
+
+    dialogContent.querySelectorAll("[data-bookmark]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const bookmarked = toggleWorkBookmark(btn.dataset.bookmark);
+        if (bookmarked === null) return;
+        btn.classList.toggle("saved", bookmarked);
+        btn.textContent = bookmarked ? "♥" : "♡";
+        btn.setAttribute("aria-pressed", String(bookmarked));
+        btn.setAttribute("aria-label", `${bookmarked ? "Hapus dari" : "Simpan ke"} tersimpan`);
+      });
+    });
+
     dialogContent.querySelector("#dialog-copy-email").addEventListener("click", () => {
       copyText(contactEmail, `Email ${contactEmail} disalin.`);
     });
@@ -497,10 +655,6 @@
     dialogContent.querySelector("#dialog-print-btn").addEventListener("click", () => {
       window.print();
     });
-    dialogContent.querySelector("#dialog-save-btn").addEventListener("click", (event) => {
-      const savedNow = toggleBookmark(profile.id);
-      event.currentTarget.textContent = savedNow ? "♥ Tersimpan" : "♡ Simpan";
-    });
 
     const editBtn = dialogContent.querySelector("#dialog-edit-btn");
     if (editBtn) {
@@ -509,6 +663,10 @@
         openEditModal(profile.id);
       });
     }
+
+    bindSocialSection(dialogContent, profile, () => {
+      if (dialog.open) openProfile(profile.id, false);
+    });
 
     if (updateUrl) updateProfileQueryParam(profile.id);
     if (!dialog.open) dialog.showModal();
@@ -591,6 +749,7 @@
     return {
       id: "preview",
       name: String(formData.get("name") || "").trim() || "Nama Lengkapmu",
+      username: normalizeUsername(formData.get("username")) || "username",
       location: String(formData.get("location") || "").trim() || "Kota, Indonesia",
       availability: String(formData.get("availability") || AVAILABILITY_OPTIONS[0]),
       role: String(formData.get("role") || "").trim() || "Peran singkat atau fokus karyamu akan tampil di sini.",
@@ -620,20 +779,29 @@
       return;
     }
 
+    const existing = getProfileByOwnerEmail(session.email);
+    if (existing) {
+      showToast("Anda sudah memiliki profil. Tambahkan portofolio baru di profil Anda.");
+      openPortfolioModal();
+      return;
+    }
+
     editingProfileId = null;
     uploadedAvatarData = "";
     uploadedCoverData = "";
     submitForm.reset();
     projectBuilder.innerHTML = "";
+    projectBuilderSection.hidden = false;
     addProjectInputRow();
 
     document.querySelector("#submit-dialog-eyebrow").textContent = "BAGIKAN KARYA";
-    document.querySelector("#submit-dialog-title").textContent = "Tambahkan profil ke direktori.";
-    document.querySelector("#submit-form-btn").textContent = "Tambahkan ke Direktori";
+    document.querySelector("#submit-dialog-title").textContent = "Buat profil & karya pertamamu.";
+    document.querySelector("#submit-form-btn").textContent = "Simpan Profil & Karya";
 
-    const isGenericDemoName = session.name === "Demo Pengguna" || session.name === "RuangKarya Admin";
+    const isGenericDemoName = session.name === "Demo User" || session.name === "Demo Pengguna" || session.name === "RuangKarya Admin";
     submitForm.elements.name.value = isGenericDemoName ? "" : session.name;
     submitForm.elements.email.value = session.email || "";
+    submitForm.elements.username.value = "";
 
     selectedAvatar = AVATAR_PRESETS[0];
     selectedCover = COVER_PRESETS[0];
@@ -655,12 +823,14 @@
     editingProfileId = profile.id;
     submitForm.reset();
     projectBuilder.innerHTML = "";
+    projectBuilderSection.hidden = true;
 
-    document.querySelector("#submit-dialog-eyebrow").textContent = "EDIT PORTOFOLIO";
-    document.querySelector("#submit-dialog-title").textContent = "Perbarui profil & karya.";
+    document.querySelector("#submit-dialog-eyebrow").textContent = "EDIT PROFIL";
+    document.querySelector("#submit-dialog-title").textContent = "Perbarui identitas profil.";
     document.querySelector("#submit-form-btn").textContent = "Simpan Perubahan";
 
     submitForm.elements.name.value = profile.name || "";
+    submitForm.elements.username.value = profile.username || profile.id || "";
     submitForm.elements.location.value = profile.location || "";
     submitForm.elements.category.value = profile.category || CATEGORIES[0];
     submitForm.elements.availability.value = profile.availability || AVAILABILITY_OPTIONS[0];
@@ -689,9 +859,6 @@
       submitForm.elements.coverUrl.value = existingCoverUrl;
     }
 
-    (profile.projects || []).slice(0, 3).forEach((proj) => addProjectInputRow(proj));
-    if ((profile.projects || []).length === 0) addProjectInputRow();
-
     selectedAvatar = profile.avatar || AVATAR_PRESETS[0];
     selectedCover = safeColor(profile.cover);
     selectSwatch(document.querySelector("#avatar-swatches"), ".emoji-option", "avatar", selectedAvatar);
@@ -701,10 +868,56 @@
     submitDialog.showModal();
   }
 
+  function openPortfolioModal(portfolioId = null) {
+    const session = getSession();
+    if (!session) {
+      window.location.href = "auth.html?mode=signin";
+      return;
+    }
+
+    editingPortfolioId = null;
+    portfolioForm.reset();
+    portfolioForm.elements.thumbnailUrl.value = "";
+
+    if (portfolioId) {
+      const work = getPortfolioById(portfolioId);
+      if (!work || !canEditPortfolio(work, session)) {
+        showToast("Anda tidak memiliki akses untuk mengedit portofolio ini.");
+        return;
+      }
+      editingPortfolioId = portfolioId;
+      document.querySelector("#portfolio-dialog-eyebrow").textContent = "EDIT PORTOFOLIO";
+      document.querySelector("#portfolio-dialog-title").textContent = "Perbarui portofolio.";
+      document.querySelector("#portfolio-submit-btn").textContent = "Simpan Perubahan";
+      portfolioForm.elements.title.value = work.title || "";
+      portfolioForm.elements.description.value = work.description || "";
+      portfolioForm.elements.category.value = work.category || CATEGORIES[0];
+      portfolioForm.elements.technologies.value = (work.technologies || []).join(", ");
+      portfolioForm.elements.thumbnailUrl.value = work.thumbnail || "";
+      portfolioForm.elements.demoUrl.value = work.demoUrl || "";
+      portfolioForm.elements.repositoryUrl.value = work.repositoryUrl || "";
+      portfolioForm.elements.publishedAt.value = String(work.publishedAt || "").slice(0, 10);
+    } else {
+      const owner = getProfileByOwnerEmail(session.email);
+      if (!owner) {
+        showToast("Buat profil terlebih dahulu sebelum menambah portofolio.");
+        openCreateModal();
+        return;
+      }
+      document.querySelector("#portfolio-dialog-eyebrow").textContent = "PORTOFOLIO";
+      document.querySelector("#portfolio-dialog-title").textContent = "Tambah portofolio.";
+      document.querySelector("#portfolio-submit-btn").textContent = "Simpan Portofolio";
+      portfolioForm.elements.category.value = CATEGORIES[0];
+      portfolioForm.elements.publishedAt.value = new Date().toISOString().slice(0, 10);
+    }
+
+    portfolioDialog.showModal();
+  }
+
   function renderSessionUI() {
     const session = renderTopbar({
       showCreateButton: true,
-      onCreateClick: openCreateModal,
+      onCreateClick: handleShareClick,
       onSignOut: renderSessionUI
     });
     const closingCta = document.querySelector("#closing-cta");
@@ -723,10 +936,20 @@
     closingCta.innerHTML = `Bagikan karyamu <span aria-hidden="true">↗</span>`;
     closingCta.onclick = (event) => {
       event.preventDefault();
-      openCreateModal();
+      handleShareClick();
     };
 
     renderProfiles();
+  }
+
+  function handleShareClick() {
+    const session = getSession();
+    if (!session) {
+      window.location.href = "auth.html?mode=signin";
+      return;
+    }
+    if (getProfileByOwnerEmail(session.email)) openPortfolioModal();
+    else openCreateModal();
   }
 
   function collectProjectsFromForm() {
@@ -804,10 +1027,10 @@
       try {
         uploadedCoverData = await compressImageFile(file, 720, 0.8);
         submitForm.elements.coverUrl.value = "";
-        showToast("Gambar sampul diunggah.");
+        showToast("Gambar cover diunggah.");
         renderLivePreview();
       } catch (err) {
-        showToast(err.message || "Gagal mengunggah sampul.");
+        showToast(err.message || "Gagal mengunggah cover.");
       } finally {
         coverFileInput.value = "";
       }
@@ -829,8 +1052,14 @@
     submitForm.addEventListener("submit", (event) => {
       event.preventDefault();
       const session = getSession();
+      if (!session) {
+        window.location.href = "auth.html?mode=signin";
+        return;
+      }
+
       const formData = new FormData(submitForm);
       const name = String(formData.get("name") || "").trim();
+      const username = normalizeUsername(formData.get("username"));
       const location = String(formData.get("location") || "").trim();
       const category = String(formData.get("category") || CATEGORIES[0]);
       const availability = String(formData.get("availability") || AVAILABILITY_OPTIONS[0]);
@@ -843,10 +1072,17 @@
       const social = safeUrl(formData.get("social"));
       const avatarUrl = uploadedAvatarData || safeImageUrl(formData.get("avatarUrl"));
       const coverUrl = uploadedCoverData || safeImageUrl(formData.get("coverUrl"));
-      const projects = collectProjectsFromForm();
 
       if (!name || !location || !role || !bio || tags.length === 0) {
         showToast("Mohon lengkapi semua kolom profil utama.");
+        return;
+      }
+      if (!isValidUsername(username)) {
+        showToast("Username 3–20 karakter, hanya huruf, angka, titik, atau garis bawah.");
+        return;
+      }
+      if (isUsernameTaken(username, editingProfileId)) {
+        showToast(`Username @${username} sudah digunakan.`);
         return;
       }
 
@@ -854,24 +1090,23 @@
       if (website) links.website = website;
       if (social) links.social = social;
 
-      const payload = {
-        name,
-        location,
-        category,
-        availability,
-        email: email || session?.email || "halo@ruangkarya.id",
-        role,
-        bio,
-        tags,
-        avatar: selectedAvatar,
-        avatarUrl,
-        cover: selectedCover,
-        coverUrl,
-        links,
-        projects
-      };
-
       if (editingProfileId) {
+        const payload = {
+          name,
+          username,
+          location,
+          category,
+          availability,
+          email: email || session.email || "halo@ruangkarya.id",
+          role,
+          bio,
+          tags,
+          avatar: selectedAvatar,
+          avatarUrl,
+          cover: selectedCover,
+          coverUrl,
+          links
+        };
         const target = getAllProfiles().find((item) => item.id === editingProfileId);
         if (target?.isCustom) {
           const custom = loadJson(STORAGE_KEYS.custom, []).map((item) =>
@@ -890,28 +1125,152 @@
         return;
       }
 
+      const existing = getProfileByOwnerEmail(session.email);
+      if (existing) {
+        showToast("Satu akun hanya boleh memiliki satu profil.");
+        submitDialog.close();
+        openPortfolioModal();
+        return;
+      }
+
       const newProfile = {
         id: `custom-${Date.now()}`,
-        ...payload,
+        name,
+        username,
+        location,
+        category,
+        availability,
+        email: email || session.email || "halo@ruangkarya.id",
+        role,
+        bio,
+        tags,
+        avatar: selectedAvatar,
+        avatarUrl,
+        cover: selectedCover,
+        coverUrl,
+        links,
         connections: "Baru bergabung",
         featured: false,
         verified: false,
-        ownerEmail: session?.email || ""
+        ownerEmail: session.email || "",
+        createdAt: new Date().toISOString(),
+        projectsMigrated: true
       };
 
       const custom = loadJson(STORAGE_KEYS.custom, []);
       custom.unshift(newProfile);
       if (!saveJson(STORAGE_KEYS.custom, custom)) return;
 
+      collectProjectsFromForm().forEach((project) => {
+        createPortfolio({
+          ownerId: newProfile.id,
+          title: project.title,
+          description: project.summary,
+          category,
+          thumbnail: project.image,
+          technologies: project.stack,
+          demoUrl: project.url,
+          repositoryUrl: "",
+          publishedAt: new Date().toISOString()
+        });
+      });
+
+      claimAccountFollows(newProfile.ownerEmail, newProfile.id);
       submitForm.reset();
       submitDialog.close();
-      setCategoryFilter("Semua");
+      renderProfiles();
+      openProfile(newProfile.id);
       showToast(`${name} ditambahkan ke direktori.`);
     });
 
     document.querySelector("#submit-close").addEventListener("click", () => submitDialog.close());
     submitDialog.addEventListener("click", (event) => {
       if (event.target === submitDialog) submitDialog.close();
+    });
+  }
+
+  function initPortfolioDialog() {
+    document.querySelector("#portfolio-category").innerHTML = CATEGORIES
+      .map((cat) => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`)
+      .join("");
+
+    portfolioFileInput.addEventListener("change", async () => {
+      const file = portfolioFileInput.files?.[0];
+      if (!file) return;
+      try {
+        portfolioForm.elements.thumbnailUrl.value = await compressImageFile(file, 720, 0.8);
+        showToast("Thumbnail karya siap disimpan.");
+      } catch (err) {
+        showToast(err.message || "Gagal mengunggah thumbnail.");
+      } finally {
+        portfolioFileInput.value = "";
+      }
+    });
+
+    portfolioForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const session = getSession();
+      if (!session) {
+        window.location.href = "auth.html?mode=signin";
+        return;
+      }
+
+      const formData = new FormData(portfolioForm);
+      const title = String(formData.get("title") || "").trim();
+      const description = String(formData.get("description") || "").trim();
+      const category = String(formData.get("category") || CATEGORIES[0]);
+      const technologies = String(formData.get("technologies") || "");
+      const thumbnail = safeImageUrl(formData.get("thumbnailUrl"));
+      const demoUrl = safeUrl(formData.get("demoUrl"));
+      const repositoryUrl = safeUrl(formData.get("repositoryUrl"));
+      const publishedAt = String(formData.get("publishedAt") || "") || new Date().toISOString();
+
+      if (!title || !description) {
+        showToast("Judul dan deskripsi portofolio wajib diisi.");
+        return;
+      }
+
+      const payload = {
+        title,
+        description,
+        category,
+        technologies,
+        thumbnail,
+        demoUrl,
+        repositoryUrl,
+        publishedAt
+      };
+
+      if (editingPortfolioId) {
+        if (!updatePortfolio(editingPortfolioId, payload)) {
+          showToast("Gagal memperbarui portofolio.");
+          return;
+        }
+        showToast(`Portofolio ${title} diperbarui.`);
+      } else {
+        const owner = getProfileByOwnerEmail(session.email);
+        if (!owner) {
+          showToast("Buat profil terlebih dahulu sebelum menambah portofolio.");
+          return;
+        }
+        const created = createPortfolio({ ...payload, ownerId: owner.id });
+        if (!created) {
+          showToast("Gagal menyimpan portofolio.");
+          return;
+        }
+        showToast(`Portofolio ${title} berhasil dipublikasikan.`);
+      }
+
+      portfolioForm.reset();
+      portfolioDialog.close();
+      renderProfiles();
+      const owner = getProfileByOwnerEmail(session.email);
+      if (owner) openProfile(owner.id, false);
+    });
+
+    document.querySelector("#portfolio-close").addEventListener("click", () => portfolioDialog.close());
+    portfolioDialog.addEventListener("click", (event) => {
+      if (event.target === portfolioDialog) portfolioDialog.close();
     });
   }
 
@@ -941,15 +1300,39 @@
     const params = new URLSearchParams(window.location.search);
     const profileId = params.get("profile");
     const editId = params.get("edit");
+    const editPortfolioIdFromUrl = params.get("editPortfolio");
     const shouldCreate = params.get("create") === "1";
+    const shouldAddPortfolio = params.get("addPortfolio") === "1";
 
-    if (profileId) openProfile(profileId, false);
-    else if (editId) openEditModal(editId);
-    else if (shouldCreate) openCreateModal();
+    if (profileId) {
+      const exists = getAllProfiles().some((profile) => profile.id === profileId);
+      if (exists) {
+        openProfile(profileId, false);
+      } else {
+        showToast("Profil tidak ditemukan. Menampilkan direktori lengkap.");
+      }
+    } else if (editPortfolioIdFromUrl) {
+      openPortfolioModal(editPortfolioIdFromUrl);
+    } else if (editId) {
+      openEditModal(editId);
+    } else if (shouldAddPortfolio) {
+      openPortfolioModal();
+    } else if (shouldCreate) {
+      openCreateModal();
+    }
+  }
+
+  function applyInitialCategoryFilter() {
+    const category = new URLSearchParams(window.location.search).get("category");
+    if (!category) return;
+    if (category === "Tersimpan" || CATEGORIES.includes(category)) {
+      setCategoryFilter(category);
+    }
   }
 
   initFilterControls();
   initSubmitDialog();
+  initPortfolioDialog();
   initNavigationHighlight();
 
   const isMac = /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
@@ -1018,9 +1401,21 @@
   });
 
   document.querySelector("#reset-demo-data").addEventListener("click", () => {
-    localStorage.removeItem(STORAGE_KEYS.custom);
-    localStorage.removeItem(STORAGE_KEYS.overrides);
-    localStorage.removeItem(STORAGE_KEYS.deleted);
+    if (!window.confirm("Kembalikan seluruh data direktori ke bawaan demo? Profil dan portofolio buatan user akan dihapus.")) {
+      return;
+    }
+    [
+      STORAGE_KEYS.custom,
+      STORAGE_KEYS.overrides,
+      STORAGE_KEYS.deleted,
+      STORAGE_KEYS.follows,
+      STORAGE_KEYS.portfolios,
+      STORAGE_KEYS.portfolioOverrides,
+      STORAGE_KEYS.deletedPortfolios,
+      STORAGE_KEYS.bookmarks
+    ].forEach((key) => localStorage.removeItem(key));
+    initializeFollows();
+    window.RK.migrateData();
     showToast("Data direktori dikembalikan ke bawaan demo.");
     renderProfiles();
   });
@@ -1030,12 +1425,6 @@
     if (adminButton) {
       event.stopPropagation();
       handleAdminAction(adminButton.dataset.admin, adminButton.dataset.id);
-      return;
-    }
-    const saveButton = event.target.closest("[data-save]");
-    if (saveButton) {
-      event.stopPropagation();
-      toggleBookmark(saveButton.dataset.save);
       return;
     }
     const shareButton = event.target.closest("[data-share]");
@@ -1077,6 +1466,7 @@
     }
   });
 
+  applyInitialCategoryFilter();
   renderSessionUI();
   handleInitialUrlActions();
   window.addEventListener("pageshow", renderSessionUI);
