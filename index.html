@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5f0">
+  <meta name="description"
+    content="RuangKarya membantu kreator, profesional, dan komunitas menemukan talenta, berbagi karya, dan membangun koneksi bermakna.">
+  <meta property="og:title" content="RuangKarya — Temukan talenta, temukan inspirasi">
+  <meta property="og:description"
+    content="Direktori komunitas dan portofolio kreator untuk menemukan talenta dari berbagai bidang.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <title>RuangKarya — Temukan talenta, temukan inspirasi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <script defer src="js/core/storage.js"></script>
+  <script defer src="js/data/profiles.js"></script>
+  <script defer src="js/core/session.js"></script>
+  <script defer src="js/pages/directory.js"></script>
+</head>
+
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="RuangKarya beranda">
+      <span class="brand-mark">r.</span>
+      <span>ruang<span class="brand-light">karya</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Navigasi utama">
+      <a class="nav-link active" href="#temukan">Temukan</a>
+      <a class="nav-link" href="#tentang">Tentang</a>
+      <a class="nav-link" href="settings.html">Pengaturan</a>
+    </nav>
+    <div class="topbar-right">
+      <a class="login-link" href="auth.html?mode=signin">Sign In</a>
+      <a class="button button-dark button-small" href="auth.html?mode=signup">Sign Up <span
+          aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="temukan">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> TEMPAT KARYA BERTEMU PELUANG</p>
+        <h1>Kenali orang di balik <em>karya.</em></h1>
+        <p class="hero-description">Ruang untuk menemukan talenta, melihat portofolio nyata, dan membangun koneksi yang
+          berarti.</p>
+        <a class="hero-link" href="#direktori">Jelajahi komunitas <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-orbit orbit-one"></div>
+        <div class="art-orbit orbit-two"></div>
+        <div class="art-note note-top">IDE YANG BAIK<br>LAYAK DITEMUKAN</div>
+        <div class="art-photo photo-main" aria-hidden="true">🐱</div>
+        <div class="art-photo photo-small" aria-hidden="true">🍊</div>
+        <div class="art-stamp">RK<br><span>✳</span></div>
+        <div class="art-note note-bottom">KREATIF • TERHUBUNG • BERTUMBUH</div>
+      </div>
+      <div class="hero-bottom"><span id="hero-total">01 / 12</span><span class="hero-line"></span><span>PROFIL PILIHAN MINGGU INI</span>
+      </div>
+    </section>
+
+    <section class="directory-section" id="direktori">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">KOMUNITAS KAMI</p>
+          <h2>Temukan perspektif baru<span class="heading-period">.</span></h2>
+        </div>
+        <p class="member-count"><strong id="member-count">12</strong> profil kreatif</p>
+      </div>
+
+      <div class="discovery-bar">
+        <label class="search-box">
+          <span class="search-icon" aria-hidden="true"></span>
+          <span class="sr-only">Cari nama, lokasi, karya, atau keahlian</span>
+          <input id="search-input" type="search" placeholder="Cari nama, kota, karya, atau keahlian..." autocomplete="off">
+          <button class="search-clear" id="search-clear" type="button" aria-label="Hapus kata kunci" hidden>×</button>
+          <kbd id="search-shortcut">Ctrl K</kbd>
+        </label>
+        <div class="discovery-secondary">
+          <div class="filters-wrap">
+            <button class="filter-scroll-btn" id="filters-prev" type="button" aria-label="Geser filter ke kiri" hidden>‹</button>
+            <div class="filters" id="filters-list" role="group" aria-label="Filter bidang">
+              <button class="filter-chip selected" data-filter="Semua" aria-pressed="true">Semua</button>
+              <button class="filter-chip" data-filter="Tersimpan" aria-pressed="false" id="saved-filter">Tersimpan (0)</button>
+            </div>
+            <button class="filter-scroll-btn" id="filters-next" type="button" aria-label="Geser filter ke kanan" hidden>›</button>
+          </div>
+          <div class="discovery-selects">
+            <select class="filter-select" id="availability-filter" aria-label="Filter status ketersediaan">
+              <option value="Semua">Semua Status</option>
+            </select>
+            <select class="filter-select" id="location-filter" aria-label="Filter lokasi">
+              <option value="Semua">Semua Lokasi</option>
+            </select>
+            <select class="filter-select" id="sort-select" aria-label="Urutkan profil">
+              <option value="featured">Pilihan Utama</option>
+              <option value="name">Nama A–Z</option>
+              <option value="projects">Karya Terbanyak</option>
+              <option value="newest">Terbaru</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="active-filters" id="active-filters" hidden></div>
+
+      <div class="admin-bar" id="admin-bar" hidden>
+        <div class="admin-bar-info">
+          <span class="admin-badge">MODE ADMIN</span>
+          <span id="admin-summary">Kelola status verifikasi, pilihan, atau reset data demo.</span>
+        </div>
+        <div class="admin-bar-actions">
+          <button class="button button-outline button-small" id="reset-demo-data" type="button">Reset Data Demo</button>
+        </div>
+      </div>
+
+      <div class="results-label"><span>PROFIL UNTUK DIJELAJAHI</span><span id="result-count">12 ditemukan</span></div>
+      <div class="profile-grid" id="profile-grid" aria-live="polite"></div>
+      <div class="empty-state" id="empty-state" hidden>
+        <span class="empty-icon">⌕</span>
+        <h3 id="empty-title">Belum ada yang cocok.</h3>
+        <p id="empty-copy">Coba kata kunci, status, atau bidang yang berbeda.</p>
+        <button class="text-button" id="reset-search" type="button">Reset semua filter</button>
+      </div>
+      <div class="directory-footer"><span>MENAMPILKAN <strong id="footer-count">12</strong> PROFIL</span><span
+          class="footer-spark">✳</span></div>
+    </section>
+
+    <section class="about-section" id="tentang">
+      <p class="eyebrow">TENTANG RUANGKARYA</p>
+      <h2>Satu ruang untuk karya, talenta, dan koneksi yang berarti.</h2>
+      <p>RuangKarya adalah direktori komunitas dan portofolio untuk menemukan profesional kreatif, melihat karya nyata
+        mereka, dan memulai kolaborasi. Dibuat untuk kreator, pekerja profesional, pelaku usaha, dan mahasiswa yang ingin
+        berbagi karya serta bertumbuh bersama. Nilai utamanya sederhana: membuat talenta lebih mudah ditemukan dan koneksi
+        profesional terasa lebih manusiawi.</p>
+    </section>
+
+    <section class="closing-banner">
+      <div class="closing-spark" aria-hidden="true">✳</div>
+      <div>
+        <p class="eyebrow">PUNYA CERITA UNTUK DIBAGIKAN?</p>
+        <h2>Karyamu punya tempat di sini.</h2>
+      </div>
+      <a class="button button-cream" id="closing-cta" href="auth.html?mode=signup">Buat akun <span aria-hidden="true">↗</span></a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand footer-brand" href="#"><span class="brand-mark">r.</span><span>ruang<span
+          class="brand-light">karya</span></span></a>
+    <p>Tempat ide dan manusia bertumbuh bersama.</p>
+    <span>© 2026 RUANGKARYA</span>
+  </footer>
+
+  <dialog class="profile-dialog" id="profile-dialog" aria-labelledby="dialog-name">
+    <button class="dialog-close" id="dialog-close" aria-label="Tutup jendela">×</button>
+    <div id="dialog-content"></div>
+  </dialog>
+
+  <dialog class="lightbox-dialog" id="lightbox-dialog" aria-label="Pratinjau screenshot karya">
+    <button class="dialog-close" id="lightbox-close" aria-label="Tutup pratinjau">×</button>
+    <figure class="lightbox-figure">
+      <img id="lightbox-img" src="" alt="">
+      <figcaption id="lightbox-caption"></figcaption>
+    </figure>
+  </dialog>
+
+  <dialog class="profile-dialog submit-dialog" id="submit-dialog" aria-labelledby="submit-dialog-title">
+    <button class="dialog-close" id="submit-close" aria-label="Tutup form">×</button>
+    <div class="submit-dialog-body">
+      <p class="eyebrow" id="submit-dialog-eyebrow">BAGIKAN KARYA</p>
+      <h2 id="submit-dialog-title">Tambahkan profil ke direktori.</h2>
+      <p class="submit-dialog-intro">Atur foto, sampul, dan karya pilihanmu. Seluruh data disimpan ringan di browser ini.</p>
+      <div class="submit-layout">
+        <form class="submit-form" id="submit-form">
+          <div class="form-section">
+            <p class="form-section-title">1. IDENTITAS, FOTO PROFIL &amp; SAMPUL</p>
+            <div class="submit-row">
+              <label>Nama lengkap
+                <input name="name" type="text" maxlength="60" placeholder="cth. Rina Wijaya" required>
+              </label>
+              <label>Lokasi
+                <input name="location" type="text" maxlength="50" placeholder="cth. Bandung, Indonesia" required>
+              </label>
+            </div>
+            <div class="swatch-group">
+              <span class="swatch-label">Foto profil (unggah gambar, URL, atau pilih emoji)</span>
+              <div class="upload-inline">
+                <label class="button button-outline button-small file-upload-label">
+                  Unggah Foto
+                  <input id="avatar-file-input" type="file" accept="image/*">
+                </label>
+                <button class="button button-outline button-small" id="avatar-reset-btn" type="button" hidden>Pakai Emoji</button>
+              </div>
+              <input name="avatarUrl" type="url" maxlength="300" placeholder="Atau tempel URL foto profil (https://...)">
+              <div class="swatch-row" id="avatar-swatches" role="radiogroup" aria-label="Pilih avatar emoji"></div>
+            </div>
+            <div class="swatch-group">
+              <span class="swatch-label">Sampul profil (pilih warna atau gambar sampul)</span>
+              <div class="upload-inline">
+                <label class="button button-outline button-small file-upload-label">
+                  Unggah Sampul
+                  <input id="cover-file-input" type="file" accept="image/*">
+                </label>
+                <button class="button button-outline button-small" id="cover-reset-btn" type="button" hidden>Hapus Gambar Sampul</button>
+              </div>
+              <input name="coverUrl" type="url" maxlength="300" placeholder="Atau tempel URL gambar sampul (https://...)">
+              <div class="swatch-row" id="cover-swatches" role="radiogroup" aria-label="Pilih warna sampul"></div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <p class="form-section-title">2. PERAN, KEAHLIAN &amp; TAUTAN</p>
+            <div class="submit-row">
+              <label>Bidang
+                <select name="category" id="submit-category" required></select>
+              </label>
+              <label>Status ketersediaan
+                <select name="availability" id="submit-availability" required></select>
+              </label>
+            </div>
+            <div class="submit-row">
+              <label>Keahlian (pisahkan koma)
+                <input name="tags" type="text" maxlength="80" placeholder="cth. UI Design, Figma, Riset" required>
+              </label>
+              <label>Email kontak (opsional)
+                <input name="email" type="email" maxlength="80" placeholder="cth. rina@email.com">
+              </label>
+            </div>
+            <label>Peran singkat
+              <input name="role" type="text" maxlength="110" placeholder="cth. Desainer produk yang fokus pada edukasi digital." required>
+            </label>
+            <label>Cerita &amp; bio singkat
+              <textarea name="bio" maxlength="320" placeholder="Ceritakan pendekatan kerja, karya, atau kolaborasi yang sedang dicari..." required></textarea>
+            </label>
+            <div class="submit-row">
+              <label>Website / Portofolio (opsional)
+                <input name="website" type="url" maxlength="150" placeholder="https://...">
+              </label>
+              <label>GitHub / LinkedIn (opsional)
+                <input name="social" type="url" maxlength="150" placeholder="https://github.com/...">
+              </label>
+            </div>
+          </div>
+
+          <div class="project-builder">
+            <div class="project-builder-head">
+              <span class="form-section-title">3. KARYA PILIHAN &amp; SCREENSHOT (MAKS. 3)</span>
+              <button class="button button-outline button-small" id="add-project-btn" type="button">+ Tambah Karya</button>
+            </div>
+            <div class="project-builder" id="project-builder"></div>
+          </div>
+
+          <button class="button button-dark" id="submit-form-btn" type="submit">Tambahkan ke Direktori</button>
+        </form>
+
+        <aside class="submit-preview-pane" aria-label="Pratinjau kartu profil">
+          <p class="submit-preview-label">PRATINJAU KARTU</p>
+          <div id="submit-live-preview"></div>
+        </aside>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+
+</html>

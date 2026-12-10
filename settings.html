@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5f0">
+  <meta name="description" content="Pengaturan akun, portofolio, dan cadangan data lokal RuangKarya.">
+  <meta property="og:title" content="Pengaturan — RuangKarya">
+  <meta property="og:description" content="Kelola akun demo, portofolio pribadi, dan ekspor/impor data lokal RuangKarya.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <title>Pengaturan — RuangKarya</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <script defer src="js/core/storage.js"></script>
+  <script defer src="js/data/profiles.js"></script>
+  <script defer src="js/core/session.js"></script>
+  <script defer src="js/pages/settings.js"></script>
+</head>
+
+<body class="auth-page">
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="RuangKarya beranda">
+      <span class="brand-mark">r.</span>
+      <span>ruang<span class="brand-light">karya</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Navigasi utama">
+      <a class="nav-link" href="index.html#temukan">Temukan</a>
+      <a class="nav-link" href="index.html#tentang">Tentang</a>
+      <a class="nav-link active" href="settings.html">Pengaturan</a>
+    </nav>
+    <div class="topbar-right" id="settings-topbar-right">
+      <a class="login-link" href="auth.html?mode=signin">Sign In</a>
+      <a class="button button-dark button-small" href="auth.html?mode=signup">Sign Up <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="settings-main">
+    <div class="settings-header">
+      <p class="eyebrow">PENGATURAN &amp; PORTOFOLIO</p>
+      <h1>Kelola akun dan karyamu.</h1>
+      <p>Semua perubahan disimpan di browser ini (<code>localStorage</code>) agar tetap ringan dan berjalan sebagai website statis.</p>
+    </div>
+
+    <div class="settings-stack">
+      <section class="settings-card" aria-labelledby="account-heading">
+        <div class="settings-card-head">
+          <div>
+            <h2 id="account-heading">Akun Lokal</h2>
+          </div>
+        </div>
+        <p class="settings-card-desc">Perbarui nama tampilan atau kata sandi akun demo Anda.</p>
+
+        <div id="account-guest-box" hidden>
+          <p class="settings-empty">Anda belum masuk. Masuk atau buat akun terlebih dahulu untuk mengelola akun dan portofolio pribadi.</p>
+          <div class="settings-actions-row" style="margin-top: 14px;">
+            <a class="button button-dark button-small" href="auth.html?mode=signin">Sign In</a>
+            <a class="button button-outline button-small" href="auth.html?mode=signup">Buat Akun</a>
+          </div>
+        </div>
+
+        <form class="auth-form" id="account-form" hidden>
+          <div class="submit-row">
+            <label>Nama tampilan
+              <input name="displayName" type="text" maxlength="80" required>
+            </label>
+            <label>Email akun
+              <input name="accountEmail" type="email" readonly>
+            </label>
+          </div>
+          <label id="password-field-wrap">Kata sandi baru (opsional, min. 8 karakter)
+            <input name="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Biarkan kosong jika tidak diubah">
+          </label>
+          <div class="settings-actions-row">
+            <button class="button button-dark button-small" type="submit">Simpan Pengaturan Akun</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="settings-card" aria-labelledby="portfolio-heading">
+        <div class="settings-card-head">
+          <div>
+            <h2 id="portfolio-heading">Portofolio Saya</h2>
+          </div>
+          <a class="button button-outline button-small" id="create-portfolio-link" href="index.html?create=1">+ Buat Profil Baru</a>
+        </div>
+        <p class="settings-card-desc" id="portfolio-desc">Edit detail portofolio, salin tautan langsung untuk dibagikan, atau hapus profil Anda.</p>
+        <div class="portfolio-list" id="portfolio-list"></div>
+      </section>
+
+      <section class="settings-card" aria-labelledby="backup-heading">
+        <div class="settings-card-head">
+          <div>
+            <h2 id="backup-heading">Cadangan &amp; Penyimpanan Lokal</h2>
+          </div>
+        </div>
+        <p class="settings-card-desc">Ekspor profil buatan Anda dan daftar tersimpan ke file <code>.json</code> untuk dicadangkan atau dipindahkan ke browser lain.</p>
+        <div class="settings-actions-row">
+          <button class="button button-dark button-small" id="export-data-btn" type="button">Ekspor Data (.json)</button>
+          <label class="button button-outline button-small file-upload-label">
+            Impor Data (.json)
+            <input id="import-data-input" type="file" accept=".json,application/json">
+          </label>
+          <button class="button button-outline button-small" id="clear-saved-btn" type="button">Hapus Tersimpan</button>
+          <button class="button button-outline button-small" id="reset-all-btn" type="button">Reset Data Demo</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand footer-brand" href="index.html"><span class="brand-mark">r.</span><span>ruang<span
+          class="brand-light">karya</span></span></a>
+    <p>Tempat ide dan manusia bertumbuh bersama.</p>
+    <span>© 2026 RUANGKARYA</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+
+</html>
